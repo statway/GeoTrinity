@@ -1,0 +1,639 @@
+# Baseline environments (strictly isolated from GeoTrinity)
+# Install: pixi install -e <environment>
+# Sources: CEBRA/TPHATE/PHATE/openTSNE/Wormhole = PyPI; MARBLE = GitHub; BCNE = bcne-install task; DTNE = local wheel.
+# Keep Python/CUDA constraints separate across environments.
+
+[workspace]
+name = "baselines"
+channels = ["conda-forge"]
+platforms = [
+    "linux-64",
+    { name = "linux-64-cuda-13-2", subdir = "linux-64", cuda = "13.2" },
+]
+
+# Select an environment explicitly: pixi install -e <name>.
+# The implicit default environment is empty. Each named environment is isolated.
+[environments]
+cebra = { features = ["cebra"], no-default-feature = true }
+marble = { features = ["marble"], no-default-feature = true }
+bcne = { features = ["bcne"], no-default-feature = true }
+tphate = { features = ["tphate"], no-default-feature = true }
+
+dr = { features = ["science", "jupyter", "cuda", "dr"], no-default-feature = true, platforms = ["linux-64-cuda-13-2"] }
+ww = { features = ["ww"], no-default-feature = true, platforms = ["linux-64"] }
+
+# =============================================================================
+# CEBRA: Python 3.12 / PyTorch 2.8 cu129 / PyPI CEBRA with extras
+# =============================================================================
+[feature.cebra]
+channels = ["conda-forge"]
+platforms = ["linux-64"]
+
+[feature.cebra.dependencies]
+# Runtime and package tools
+python = "3.12.*"
+pip = "*"
+
+# CUDA runtime / toolkit
+cuda-version = "12.9.*"
+cuda-toolkit = "==12.9.2"
+
+# Scientific computing and utilities
+numpy = "<2.5"
+pytables = "*"
+
+[feature.cebra.pypi-dependencies]
+# Packages and installation sources
+cebra = { version = "*", extras = ["dev", "integrations", "datasets"] }
+
+# Compute frameworks
+torch = { version = "==2.8.0", index = "https://download.pytorch.org/whl/cu129" }
+torchvision = { version = "==0.23.0", index = "https://download.pytorch.org/whl/cu129" }
+torchaudio = { version = "==2.8.0", index = "https://download.pytorch.org/whl/cu129" }
+
+# Scientific computing and utilities
+pandas = "*"
+seaborn = "*"
+statsmodels = "*"
+h5py = "*"
+
+# Jupyter tools
+jupyter = "*"
+jupyterlab = "==3.6.1"
+ipykernel = "*"
+ipympl = "==0.9.3"
+jupytext = "*"
+nbconvert = "*"
+
+# Additional packages
+persim = "*"
+
+[feature.cebra.activation.env]
+CUDA_VISIBLE_DEVICES = "0"
+LD_LIBRARY_PATH = "${CONDA_PREFIX}/lib:${LD_LIBRARY_PATH}"
+JUPYTER_CONFIG_DIR = "${PIXI_PROJECT_ROOT}/.jupyter/config"
+JUPYTER_DATA_DIR = "${PIXI_PROJECT_ROOT}/.jupyter/data"
+JUPYTER_RUNTIME_DIR = "${PIXI_PROJECT_ROOT}/.jupyter/runtime"
+JUPYTERLAB_SETTINGS_DIR = "${PIXI_PROJECT_ROOT}/.jupyter/lab/user-settings"
+
+[feature.cebra.tasks]
+cebra-check = 'python -c "import cebra, torch; print(f\"CEBRA {cebra.__version__}\"); print(f\"PyTorch {torch.__version__}\"); print(f\"CUDA available: {torch.cuda.is_available()}\")"'
+kernel = 'python -m ipykernel install --user --name cebra --display-name "CEBRA" --env CONDA_PREFIX "$PIXI_PROJECT_ROOT/.pixi/envs/cebra" --env LD_LIBRARY_PATH "$PIXI_PROJECT_ROOT/.pixi/envs/cebra/lib" --env CUDA_VISIBLE_DEVICES "0"'
+
+# =============================================================================
+# MARBLE: GitHub package / Python 3.12 / PyTorch 2.8 cu129 / PyG 2.3.1
+# =============================================================================
+[feature.marble]
+channels = ["conda-forge"]
+platforms = ["linux-64"]
+
+[feature.marble.dependencies]
+# Runtime and package tools
+python = "3.12.*"
+pip = "*"
+
+# CUDA runtime / toolkit
+cuda-version = "12.9.*"
+cuda-toolkit = "==12.9.2"
+
+# Scientific computing and utilities
+numpy = ">=1.26,<2"
+scipy = "1.13.*"
+pandas = "2.2.*"
+scikit-learn = "1.5.*"
+matplotlib = "3.9.*"
+matplotlib-inline = "*"
+seaborn = "0.13.*"
+networkx = "2.8.4.*"
+joblib = ">=1.3"
+tqdm = "4.64.1.*"
+pyyaml = "6.0.*"
+requests = "2.28.1.*"
+jinja2 = "3.0.3.*"
+pillow = ">=10"
+ffmpeg = ">=7,<8"
+pot = "0.9.5.*"
+umap-learn = "0.5.5.*"
+plotly = "5.9.0.*"
+
+# Build tools
+c-compiler = "*"
+cxx-compiler = "*"
+cython = ">=0.29.37,<3"
+setuptools = "<81"
+wheel = "*"
+wget = "*"
+
+[feature.marble.pypi-options]
+# pympl's legacy setup.py needs pkg_resources from setuptools <81.
+# Explicit pympl dependency below keeps the build workaround visible to resolution.
+# Build pympl before MARBLE with the environment's NumPy/SciPy/Cython.
+no-build-isolation = ["pympl", "marble"]
+
+[feature.marble.pypi-dependencies]
+# Packages and installation sources
+pympl = "==1.2.1"
+marble = { git = "https://github.com/Dynamics-of-Neural-Systems-Lab/MARBLE.git", branch = "main" }
+cebra = "==0.4.0"
+
+# Compute frameworks
+torch = { version = "==2.8.0", index = "https://download.pytorch.org/whl/cu129" }
+torchvision = { version = "==0.23.0", index = "https://download.pytorch.org/whl/cu129" }
+torchaudio = { version = "==2.8.0", index = "https://download.pytorch.org/whl/cu129" }
+
+# PyTorch Geometric extensions
+torch-geometric = "==2.3.1"
+torch-scatter = { url = "https://data.pyg.org/whl/torch-2.8.0%2Bcu129/torch_scatter-2.1.2%2Bpt28cu129-cp312-cp312-linux_x86_64.whl" }
+torch-sparse = { url = "https://data.pyg.org/whl/torch-2.8.0%2Bcu129/torch_sparse-0.6.18%2Bpt28cu129-cp312-cp312-linux_x86_64.whl" }
+torch-cluster = { url = "https://data.pyg.org/whl/torch-2.8.0%2Bcu129/torch_cluster-1.6.3%2Bpt28cu129-cp312-cp312-linux_x86_64.whl" }
+torch-spline-conv = { url = "https://data.pyg.org/whl/torch-2.8.0%2Bcu129/torch_spline_conv-1.2.2%2Bpt28cu129-cp312-cp312-linux_x86_64.whl" }
+
+# Jupyter tools
+ipykernel = ">=6.29,<7"
+ipympl = "==0.9.8"
+
+# Additional packages
+elephant = "==1.1.1"
+mat73 = "==0.60"
+statannotations = "==0.7.2"
+teaspoon = "==1.3.1"
+tensorboardx = ">=2.6,<3"
+
+[feature.marble.activation.env]
+CUDA_VISIBLE_DEVICES = "0"
+LD_LIBRARY_PATH = "${CONDA_PREFIX}/lib:${LD_LIBRARY_PATH}"
+
+[feature.marble.tasks]
+marble-check = 'python -c "import MARBLE, ptu_dijkstra, torch, torch_geometric; print(\"MARBLE OK\"); print(\"source=\", MARBLE.__file__); print(\"torch=\", torch.__version__); print(\"pyg=\", torch_geometric.__version__); print(\"cuda=\", torch.cuda.is_available())"'
+kernel = 'python -m ipykernel install --user --name marble --display-name "MARBLE" --env CONDA_PREFIX "$PIXI_PROJECT_ROOT/.pixi/envs/marble" --env LD_LIBRARY_PATH "$PIXI_PROJECT_ROOT/.pixi/envs/marble/lib" --env CUDA_VISIBLE_DEVICES "0"'
+
+# =============================================================================
+# BCNE: GitHub source task / Python 3.9 / TensorFlow 2.5.1
+# =============================================================================
+[feature.bcne]
+channels = ["conda-forge"]
+platforms = ["linux-64"]
+
+[feature.bcne.dependencies]
+# Runtime and package tools
+python = "==3.9"
+pip = "*"
+uv = "*"
+git = "*"
+
+# CUDA runtime / toolkit
+cuda-version = "==11.8"
+cudatoolkit = "11.8.*"
+cudnn = ">=8.0,<9.0"
+
+# Scientific computing and utilities
+matplotlib-inline = "*"
+six = ">=1.15.0,<1.16"
+typing-extensions = ">=3.7.4,<3.8.dev0"
+
+# Jupyter tools
+ipykernel = "*"
+
+[feature.bcne.pypi-dependencies]
+# Compute frameworks
+tensorflow = "==2.5.1"
+
+# Scientific computing and utilities
+scipy = "==1.6.1"
+pandas = "==1.2.4"
+scikit-learn = "==0.24.2"
+matplotlib = "==3.4.1"
+pot = "==0.8.2"
+umap-learn = "==0.5.3"
+statsmodels = "==0.14.0"
+nilearn = "==0.9.2"
+scienceplots = "==2.1.0"
+protobuf = "<=3.20.0"
+
+[feature.bcne.activation.env]
+BCNE_SOURCE_DIR = "${PIXI_PROJECT_ROOT}/.pixi/sources/BCNE"
+TF_ENABLE_ONEDNN_OPTS = "0"
+CUDA_VISIBLE_DEVICES = "0"
+LD_LIBRARY_PATH = "${CONDA_PREFIX}/lib:${LD_LIBRARY_PATH}"
+
+[feature.bcne.tasks]
+kernel = 'python -m ipykernel install --user --name bcne --display-name "BCNE" --env TF_ENABLE_ONEDNN_OPTS "0" --env CONDA_PREFIX "$PIXI_PROJECT_ROOT/.pixi/envs/bcne" --env LD_LIBRARY_PATH "$PIXI_PROJECT_ROOT/.pixi/envs/bcne/lib" --env CUDA_VISIBLE_DEVICES "0"'
+
+# The upstream BCNE repository is not a pip-installable Python package.
+# Repeated installation reuses the checkout and reapplies the spatial loop fix safely.
+[feature.bcne.tasks.bcne-install]
+cmd = '''
+python -c '
+from pathlib import Path
+import re
+import os
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+REPOSITORY = "https://github.com/ZixiaZ/BCNE.git"
+SOURCE_ROOT = Path(os.environ["BCNE_SOURCE_DIR"]).resolve()
+REQUIRED_FILES = (
+    "recursiveBCN_utils.py", "manifold_loss_utils.py", "train_model.py",
+    "spatial_pro.py", "spatial_OPT.py", "bregman_spatial.py",
+)
+
+
+def validate_source(path):
+    missing = [name for name in REQUIRED_FILES if not (path / name).is_file()]
+    if missing:
+        raise RuntimeError("Incomplete BCNE source at {}: {}".format(path, ", ".join(missing)))
+
+
+
+
+def patch_spatial_numcell(path):
+    """Include the final sample when upstream constructs neuromaps."""
+    original = path.read_bytes()
+    prefix = rb"(?m)^([ \t]*for[ \t]+i[ \t]+in[ \t]+range\([ \t]*0[ \t]*,[ \t]*)"
+    suffix = rb"([ \t]*\)[ \t]*:)"
+    old = prefix + rb"numCell[ \t]*-[ \t]*1" + suffix
+    fixed = prefix + rb"numCell" + suffix
+    count = len(re.findall(old, original))
+    if count == 1:
+        updated = re.sub(old, rb"\g<1>numCell\g<2>", original)
+        path.write_bytes(updated)
+        print("Applied spatial_pro.py fix: range(0, numCell-1) -> range(0, numCell)")
+    elif count == 0 and len(re.findall(fixed, original)) == 1:
+        print("spatial_pro.py numCell fix already applied")
+    else:
+        raise RuntimeError(f"Unexpected neuromap loop in {path}; inspect upstream before patching")
+
+
+def install():
+    if not SOURCE_ROOT.exists():
+        SOURCE_ROOT.parent.mkdir(parents=True, exist_ok=True)
+        # Fetch Python modules without downloading the repository datasets.
+        with TemporaryDirectory(prefix=".bcne-download-", dir=SOURCE_ROOT.parent) as temporary:
+            checkout = Path(temporary) / "checkout"
+            subprocess.run([
+                "git", "clone", "--depth", "1", "--filter=blob:none", "--sparse",
+                "--branch", "main", REPOSITORY, str(checkout),
+            ], check=True)
+            subprocess.run([
+                "git", "-C", str(checkout), "sparse-checkout", "set", "--no-cone",
+                "/*.py", "/README.md",
+            ], check=True)
+            validate_source(checkout)
+            checkout.rename(SOURCE_ROOT)
+    origin = subprocess.check_output(
+        ["git", "-C", str(SOURCE_ROOT), "remote", "get-url", "origin"], text=True,
+    ).strip()
+    if origin != REPOSITORY:
+        raise RuntimeError(f"Unexpected BCNE origin: {origin}; expected {REPOSITORY}")
+    validate_source(SOURCE_ROOT)
+    patch_spatial_numcell(SOURCE_ROOT / "spatial_pro.py")
+    revision = subprocess.check_output(
+        ["git", "-C", str(SOURCE_ROOT), "rev-parse", "HEAD"], text=True,
+    ).strip()
+    print(f"BCNE source: {SOURCE_ROOT}\nRepository: {origin}\nCommit: {revision}")
+    print("Existing checkouts are reused without automatically updating their revision.")
+
+
+if __name__ == "__main__":
+    install()
+'
+'''
+description = "Fetch BCNE and patch spatial_pro.py: numCell-1 -> numCell"
+
+[feature.bcne.tasks.bcne-check]
+cmd = '''
+python -c '
+import importlib
+import random
+import os
+from pathlib import Path
+import sys
+
+import tensorflow as tf
+
+
+def main():
+    for name in (
+        "numpy", "scipy", "pandas", "matplotlib", "matplotlib_inline",
+        "sklearn", "ot", "statsmodels",
+    ):
+        importlib.import_module(name)
+    source = Path(os.environ["BCNE_SOURCE_DIR"]).resolve()
+    if not source.is_dir():
+        raise RuntimeError("BCNE source missing; run bcne-install first")
+    sys.path.insert(0, str(source))
+    print("BCNE source=", source)
+    # Check the modules used by the Rat runner. The upstream train_model entry
+    # point resets CUDA_VISIBLE_DEVICES and all random seeds when imported.
+    importlib.import_module("spatial_pro")
+    importlib.import_module("spatial_OPT")
+    from recursiveBCN_utils import create_model
+
+    import numpy as np
+
+    random.seed(123)
+    np.random.seed(123)
+    tf.random.set_seed(123)
+    model = create_model((10, 10, 1), final_units=2)
+    if model.output_shape != (None, 2):
+        raise RuntimeError(f"Unexpected BCNE model output: {model.output_shape}")
+    print("BCNE model initialization: OK")
+
+    print("tensorflow=", tf.__version__)
+    gpus = tf.config.list_physical_devices("GPU")
+    print("gpus=", gpus)
+    if not gpus:
+        raise RuntimeError("BCNE check requires a visible TensorFlow GPU")
+
+    # Fail instead of silently placing unsupported operations on the CPU.
+    tf.config.set_soft_device_placement(False)
+    with tf.device("/GPU:0"):
+        matrix = tf.matmul(tf.ones((32, 32)), tf.ones((32, 32)))
+        image = tf.Variable(tf.ones((2, 8, 8, 3)))
+        kernel = tf.Variable(tf.ones((3, 3, 3, 4)))
+        with tf.GradientTape() as tape:
+            convolution = tf.nn.conv2d(image, kernel, strides=1, padding="VALID")
+            loss = tf.reduce_mean(tf.square(convolution))
+        gradients = tape.gradient(loss, (image, kernel))
+
+    # Reading each result synchronizes GPU work and exposes execution errors.
+    import numpy as np
+
+    for name, tensor in (
+        ("matmul", matrix), ("conv2d", convolution), ("loss", loss),
+        ("image gradient", gradients[0]), ("kernel gradient", gradients[1]),
+    ):
+        if tensor is None or "GPU:0" not in tensor.device.upper():
+            raise RuntimeError(f"{name} did not produce a GPU tensor")
+        value = tensor.numpy()
+        if not np.isfinite(value).all():
+            raise RuntimeError(f"{name} produced non-finite values")
+        print(f"{name}: OK ({tensor.device})")
+    np.testing.assert_allclose(matrix.numpy(), 32.0)
+    np.testing.assert_allclose(convolution.numpy(), 27.0)
+    for gradient in gradients:
+        if not np.any(gradient.numpy() != 0):
+            raise RuntimeError("Backpropagation produced an all-zero gradient")
+    print("BCNE GPU forward/backward check passed")
+
+
+if __name__ == "__main__":
+    main()
+'
+'''
+depends-on = ["bcne-install"]
+
+# =============================================================================
+# TPHATE: Python 3.12 / PyPI TPHATE (CPU; Toolkit retained)
+# =============================================================================
+[feature.tphate]
+channels = ["conda-forge"]
+platforms = ["linux-64"]
+
+[feature.tphate.dependencies]
+# Runtime and package tools
+python = "3.12.*"
+pip = "*"
+
+# CUDA runtime / toolkit
+cuda-version = "12.9.*"
+cuda-toolkit = "==12.9.2"
+
+# Scientific computing and utilities
+numpy = ">=1.26,<2"
+scipy = "1.13.*"
+
+[feature.tphate.pypi-dependencies]
+# Packages and installation sources
+tphate = "*"
+
+# Jupyter tools
+ipykernel = "*"
+
+# Additional packages
+elephant = "==1.1.1"
+
+[feature.tphate.tasks]
+tphate-check = 'python -c "import tphate; print(\"TPHATE import OK\")"'
+kernel = 'python -m ipykernel install --user --name tphate --display-name "TPHATE" --env CONDA_PREFIX "$PIXI_PROJECT_ROOT/.pixi/envs/tphate"'
+
+# =============================================================================
+# DR: Python 3.11 / CUDA 13.2; combines science, jupyter, cuda, dr
+# =============================================================================
+[feature.dr]
+channels = [{ channel = "nvidia", priority = 1 }, "conda-forge"]
+
+[feature.dr.dependencies]
+# Runtime and package tools
+python = ">=3.11,<3.12"
+
+# Scientific computing and utilities
+numpy = ">=1.26,<2"
+pandas = ">=2,<2.1"
+# New imagecodecs metadata requires NumPy 2, incompatible with this stack.
+imagecodecs = "<=2024.12.30"
+
+[feature.dr.pypi-dependencies]
+# Packages and installation sources
+dtne = { path = "dtne-0.9.0-py3-none-any.whl" }
+
+# Scientific computing and utilities
+typing-extensions = "*"
+
+# Additional packages
+anndata = "*"
+opentsne = "*"
+phate = "*"
+sammon-mapping = "*"
+scanpy = "*"
+scprep = "*"
+
+[feature.dr.tasks]
+check-dr = { cmd = '''
+python -c "
+import platform
+import sys
+
+print(f'python: {sys.version}')
+print(f'platform: {platform.platform()}')
+
+import joblib
+import matplotlib
+import numpy
+import pandas
+import PIL
+import scipy
+import seaborn
+import sklearn
+import statsmodels
+import umap
+
+modules = {
+    'joblib': joblib,
+    'matplotlib': matplotlib,
+    'numpy': numpy,
+    'pandas': pandas,
+    'pillow': PIL,
+    'scipy': scipy,
+    'seaborn': seaborn,
+    'scikit-learn': sklearn,
+    'statsmodels': statsmodels,
+    'umap-learn': umap,
+}
+for name, module in modules.items():
+    module_version = getattr(module, '__version__', 'unknown')
+    print(f'{name}: {module_version}')
+
+import IPython
+import ipykernel
+import ipympl
+import ipywidgets
+import jupyterlab
+
+modules = {
+    'ipython': IPython,
+    'ipykernel': ipykernel,
+    'ipympl': ipympl,
+    'ipywidgets': ipywidgets,
+    'jupyterlab': jupyterlab,
+}
+for name, module in modules.items():
+    module_version = getattr(module, '__version__', 'unknown')
+    print(f'{name}: {module_version}')
+
+from importlib.metadata import version
+
+distributions = (
+    'anndata',
+    'datasets',
+    'dtne',
+    'openTSNE',
+    'phate',
+    'sammon-mapping',
+    'scanpy',
+    'scprep',
+    'typing-extensions',
+)
+for name in distributions:
+    print(f'{name}: {version(name)}')
+
+import torch
+import torchvision
+
+print(f'torch: {torch.__version__}')
+print(f'torchvision: {torchvision.__version__}')
+print(f'torch CUDA build: {torch.version.cuda}')
+print(f'cuDNN: {torch.backends.cudnn.version()}')
+print(f'cuda available: {torch.cuda.is_available()}')
+assert torch.cuda.is_available(), 'CUDA is not available'
+"
+''' }
+
+# =============================================================================
+# DR component: scientific computing and text embeddings
+# =============================================================================
+[feature.science.dependencies]
+# Scientific computing and utilities
+scipy = "*"
+scikit-learn = "*"
+scikit-image = "*"
+matplotlib = "*"
+seaborn = "*"
+joblib = "*"
+tqdm = "*"
+pillow = "*"
+umap-learn = "*"
+statsmodels = "*"
+fasttext = "*"
+
+[feature.science.pypi-dependencies]
+# Scientific computing and utilities
+plotly = ">=6,<7"
+
+# Additional packages
+datasets = ">=4,<5"
+huggingface-hub = ">=0.25,<1"
+sentence-transformers = ">=5,<6"
+
+# =============================================================================
+# DR component: Jupyter tools
+# =============================================================================
+[feature.jupyter.dependencies]
+# Jupyter tools
+ipython = "*"
+jupyterlab = "*"
+ipykernel = "*"
+ipympl = "*"
+ipywidgets = "*"
+
+# =============================================================================
+# DR component: PyTorch cu132
+# =============================================================================
+[feature.cuda.pypi-dependencies]
+# Compute frameworks
+torch = { version = ">=2.13.0,<2.14", index = "https://download.pytorch.org/whl/cu132" }
+torchvision = { version = ">=0.28.0,<0.29", index = "https://download.pytorch.org/whl/cu132" }
+
+# =============================================================================
+# WW: Python 3.10 / JAX CUDA 12 / CPU PyTorch
+# =============================================================================
+[feature.ww]
+channels = [{ channel = "nvidia", priority = 1 }, "conda-forge"]
+
+[feature.ww.dependencies]
+# Runtime and package tools
+python = "3.10.*"
+
+# CUDA runtime / toolkit
+cuda-version = "12.6.*"
+cuda-toolkit = "12.6.*"
+libcusparse = ">=12.0,<12.6"
+libcublas = ">=12.0,<12.6"
+cudnn = ">=9.0"
+
+# Scientific computing and utilities
+numpy = "==2.2.6"
+tqdm = ">=4.67.1"
+
+# Jupyter tools
+ipython = "*"
+jupyterlab = "*"
+ipykernel = "*"
+ipympl = "*"
+ipywidgets = "*"
+
+# Additional packages
+scanpy = ">=1.11.5"
+
+[feature.ww.pypi-dependencies]
+# Compute frameworks
+torch = { version = ">=2.2,<3", index = "https://download.pytorch.org/whl/cpu" }
+tensorflow = "*"
+jax = { version = "==0.6.2", extras = ["cuda12"] }
+flax = ">=0.10.6"
+optax = ">=0.2.4"
+chex = ">=0.1.89"
+clu = ">=0.0.11"
+ott-jax = ">=0.4.9"
+wassersteinwormhole = "==0.3.7"
+colorcet = "*"
+
+[feature.ww.tasks]
+check-ww = { cmd = '''
+python -c "
+import jax
+import numpy
+import ott
+import flax
+from wassersteinwormhole import Wormhole
+
+print(f'python/JAX devices: {jax.devices()}')
+print(f'jax backend: {jax.default_backend()}')
+print(f'numpy: {numpy.__version__}')
+print(f'flax: {flax.__version__}')
+print(f'ott-jax: {ott.__version__}')
+print(f'Wormhole: {Wormhole.__name__}')
+assert any(device.platform == 'gpu' for device in jax.devices()), 'JAX GPU is not available'
+"
+''' }

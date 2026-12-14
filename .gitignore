@@ -1,0 +1,36 @@
+# Python caches & build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+*.whl
+!baselines/dtne-0.9.0-py3-none-any.whl
+
+# Local Pixi / Conda / Virtual environments
+.pixi/
+baselines/.pixi/
+pixi.lock
+.venv/
+venv/
+.jupyter/
+
+# IDE & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# Local datasets, experiment outputs, and internal scratch/drafts
+data/
+results/
+tests/
+docs/
+ds004469_analysis/
+Txt.md
+methods.md
+kill_python_memory.py

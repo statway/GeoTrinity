@@ -1,0 +1,124 @@
+[workspace]
+channels = ["conda-forge"]
+name = "GeoTrinity"
+platforms = [
+    "linux-64",
+    { name = "linux-64-cuda-13-2", subdir = "linux-64", cuda = "13.2" },
+]
+version = "0.5.0"
+requires-pixi = ">=0.78.0"
+
+[feature.core.dependencies]
+python = ">=3.15"
+numpy = ">=2.5"
+
+[feature.science.dependencies]
+scipy = "*"
+scikit-learn = "*"
+scikit-image = "*"
+umap-learn = "*"
+matplotlib = "*"
+tqdm = "*"
+joblib = "*"
+pillow = "*"
+
+[feature.science.pypi-dependencies]
+geotrinity = { path = ".", editable = true }
+
+[feature.jupyter.dependencies]
+ipython = "*"
+jupyterlab = "*"
+ipykernel = "*"
+ipympl = "*"
+ipywidgets = "*"
+
+[feature.cuda132.pypi-dependencies]
+torch = { version = ">=2.15", index = "https://download.pytorch.org/whl/cu132" }
+torchvision = { version = ">=0.29.2", index = "https://download.pytorch.org/whl/cu132" }
+
+[feature.cpu.pypi-dependencies]
+torch = { version = ">=2.15", index = "https://download.pytorch.org/whl/cpu" }
+torchvision = { version = ">=0.29.2", index = "https://download.pytorch.org/whl/cpu" }
+
+
+[environments]
+default = { features = ["core"], platforms = ["linux-64"] }
+gpu = { features = ["core", "science", "jupyter", "cuda132"], solve-group = "cuda", platforms = ["linux-64-cuda-13-2"] }
+cpu = { features = ["core", "science", "jupyter", "cpu"], solve-group = "cpu", platforms = ["linux-64"] }
+
+[feature.science.tasks]
+check-science = { cmd = '''
+python -c "
+import joblib
+import matplotlib
+import numpy
+import PIL
+import scipy
+import sklearn
+import umap
+
+modules = {
+    'joblib': joblib,
+    'matplotlib': matplotlib,
+    'numpy': numpy,
+    'pillow': PIL,
+    'scipy': scipy,
+    'scikit-learn': sklearn,
+    'umap-learn': umap,
+}
+for name, module in modules.items():
+    module_version = getattr(module, '__version__', 'unknown')
+    print(f'{name}: {module_version}')
+"
+''' }
+
+[feature.jupyter.tasks]
+check-jupyter = { cmd = '''
+python -c "
+import IPython
+import ipykernel
+import ipympl
+import ipywidgets
+import jupyterlab
+
+modules = {
+    'ipython': IPython,
+    'ipykernel': ipykernel,
+    'ipympl': ipympl,
+    'ipywidgets': ipywidgets,
+    'jupyterlab': jupyterlab,
+}
+for name, module in modules.items():
+    module_version = getattr(module, '__version__', 'unknown')
+    print(f'{name}: {module_version}')
+"
+''' }
+
+[feature.cuda132.tasks]
+check-gpu = { cmd = '''
+python -c "
+import torch
+import torchvision
+
+print(f'torch: {torch.__version__}')
+print(f'torchvision: {torchvision.__version__}')
+print(f'torch CUDA build: {torch.version.cuda}')
+print(f'cuDNN: {torch.backends.cudnn.version()}')
+print(f'cuda available: {torch.cuda.is_available()}')
+assert torch.cuda.is_available(), 'CUDA is not available'
+"
+''' }
+
+[feature.cpu.tasks]
+check-cpu = { cmd = '''
+python -c "
+import torch
+import torchvision
+
+print(f'torch: {torch.__version__}')
+print(f'torchvision: {torchvision.__version__}')
+print(f'torch CUDA build: {torch.version.cuda}')
+print(f'cuda available: {torch.cuda.is_available()}')
+"
+''' }
+

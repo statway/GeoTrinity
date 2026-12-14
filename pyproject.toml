@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "geotrinity"
+version = "0.5.0"
+description = "Diffusion geometry and Transformer representations"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "torch", "numpy", "matplotlib", "tqdm",
+]
+
+[project.optional-dependencies]
+umap = ["umap-learn"]
+evaluation = ["scipy", "scikit-learn", "scikit-image", "threadpoolctl", "joblib", "pillow"]
+dev = ["pytest", "build"]
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["geotrinity", "geotrinity.*"]
+
+[tool.setuptools.package-data]
+"geotrinity.parametric_umap" = ["LICENSE", "UPSTREAM.md"]
