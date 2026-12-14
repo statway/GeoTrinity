@@ -1,6 +1,6 @@
 # GeoTrinity
 
-**GeoTrinity** (`geotrinity`) is a Python package and experiment suite for diffusion-geometry-regularized Transformer representation learning, parametric Local MDS (LMDS) visualization, zero-training closed-loop causal forecasting, and variance-preserving neural trajectory generation.
+**GeoTrinity** (`geotrinity`) is a unified geometric representation learning framework that combines diffusion geometry with a Transformer autoencoder to learn smooth, geometry-preserving latent manifolds—supporting low-dimensional visualization, out-of-sample generalization, forecasting, and trajectory generation for both general and multivariate time-series data.
 
 ## Repository Structure
 
