@@ -58,7 +58,7 @@ latent = model.encode(data)
 layout = model.fit_latent_layout(latent)
 
 # Multivariate time-series data
-ts_model = TimeTrinity(train_data=trials, time_steps=10, tau=1, seed=123)
+ts_model = TimeTrinity(train_data=trials, time_steps=3, tau=1, seed=123)
 ts_model.prepare_delay_diffusion_space()
 ts_model.train_transformer()
 
@@ -83,7 +83,3 @@ Domain CLI guides:
 - Monkey motor cortex M1: [`monkey_analysis/README.md`](monkey_analysis/README.md)
 - Rat hippocampal CA1: [`rat_analysis/README.md`](rat_analysis/README.md)
 - Baseline algorithms & environments: [`baselines/README.md`](baselines/README.md)
-
-## Third-Party Attribution
-
-`geotrinity.parametric_umap` vendors a locally modified PyTorch implementation based on [fcarli/parametric_umap](https://github.com/fcarli/parametric_umap) under the BSD-3-Clause license (see `src/geotrinity/parametric_umap/LICENSE` and `UPSTREAM.md`).
